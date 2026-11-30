@@ -29,6 +29,6 @@ jobs:
       - name: Verificar Cloudflare Worker
         run: |
           set -euo pipefail
-          status="$(curl --silent --show-error --location --output /tmp/worker-response.txt --write-out '%{http_code}' --max-time 25 --retry 2 --retry-delay 5 https://alexsandrolima-api.alexsandrolima255300.workers.dev/)"
+          status="$(curl --silent --show-error --location --output /tmp/worker-response.txt --write-out '%{http_code}' --max-time 25 --retry 2 --retry-delay 5 https://alexsandro-api.alexsandrolima255300.workers.dev/)"
           echo "Worker HTTP: $status"
           test "$status" -ge 200 && test "$status" -lt 400

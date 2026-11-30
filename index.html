@@ -213,7 +213,10 @@ header.nav-scrolled{background:rgba(7,9,14,.96);box-shadow:0 10px 35px rgba(0,0,
         throw new Error(result.erro || 'Não foi possível enviar agora. Tente novamente.');
       }
       feedback.className = 'lead-feedback success';
-      feedback.textContent = 'Solicitação enviada! Em breve entraremos em contato pelo WhatsApp.';
+      const protocolo = typeof result.protocolo === 'string' && result.protocolo.trim() ? result.protocolo.trim() : '';
+      feedback.textContent = protocolo
+        ? `Solicitação recebida! Seu protocolo é ${protocolo}. Em breve entraremos em contato pelo WhatsApp.`
+        : 'Solicitação enviada! Em breve entraremos em contato pelo WhatsApp.';
       form.reset();
     } catch (error) {
       feedback.className = 'lead-feedback error';

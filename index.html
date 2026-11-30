@@ -23,6 +23,7 @@
 .lead-feedback{min-height:22px;margin:0!important;font-size:13px}
 .lead-feedback.success{color:#10b981}
 .lead-feedback.error{color:#f87171}
+.turnstile-wrap{margin:8px 0;min-height:65px;display:flex;align-items:center}
 @media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:120px}.navlinks{display:none}.grid{grid-template-columns:1fr}.skills{grid-template-columns:1fr}.hero h1{letter-spacing:-2px}.terminal{margin-top:10px}}
 
 /* === Animações do portfólio === */
@@ -103,6 +104,7 @@ header.nav-scrolled{background:rgba(7,9,14,.96);box-shadow:0 10px 35px rgba(0,0,
 @media(prefers-reduced-motion:reduce){.encrypted-name .encrypted-char{transition:none}}
 
 </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoaded" async defer></script>
 </head>
 <body>
 <header><div class="container nav"><a class="logo" href="#inicio"><b>const</b> alexsandro = {}</a><nav class="navlinks"><a href="#inicio">01. ~/inicio</a><a href="#projetos">02. ~/projetos</a><a href="#habilidades">03. ~/habilidades</a><a href="#experiencia">04. ~/experiencia</a><a href="#contato">05. ~/contato</a></nav><a class="github" href="https://github.com/Alexsandrolima255300" target="_blank">GitHub</a></div></header>
@@ -153,6 +155,7 @@ header.nav-scrolled{background:rgba(7,9,14,.96);box-shadow:0 10px 35px rgba(0,0,
 </select>
 <label for="lead-mensagem">Conte um pouco sobre seu projeto <span>(opcional)</span></label>
 <textarea id="lead-mensagem" name="mensagem" rows="4" maxlength="2000" placeholder="Descreva sua ideia, prazo ou necessidade..."></textarea>
+<div id="turnstile-widget" class="turnstile-wrap" aria-label="Verificação de segurança"></div>
 <button class="btn primary lead-submit" type="submit">Solicitar orçamento →</button>
 <p id="lead-feedback" class="lead-feedback" role="status" aria-live="polite"></p>
 </form>
@@ -167,11 +170,33 @@ header.nav-scrolled{background:rgba(7,9,14,.96);box-shadow:0 10px 35px rgba(0,0,
   const button = form.querySelector('button[type="submit"]');
   const feedback = document.getElementById('lead-feedback');
   const API_URL = 'https://alexsandro-api.alexsandrolima255300.workers.dev/leads';
+  const SITE_KEY = '0x4AAAAAAGZtJnCpqwWdZgcG';
+  let turnstileWidgetId = null;
+  let turnstileToken = '';
+
+  window.onTurnstileLoaded = () => {
+    const container = document.getElementById('turnstile-widget');
+    if (!container || !window.turnstile) return;
+    turnstileWidgetId = window.turnstile.render(container, {
+      sitekey: SITE_KEY,
+      action: 'contact',
+      theme: 'dark',
+      callback: (token) => { turnstileToken = token; },
+      'expired-callback': () => { turnstileToken = ''; },
+      'error-callback': () => { turnstileToken = ''; }
+    });
+  };
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!form.reportValidity()) return;
+    if (!turnstileToken) {
+      feedback.className = 'lead-feedback error';
+      feedback.textContent = 'Aguarde a verificação de segurança do Cloudflare e tente novamente.';
+      return;
+    }
     const data = Object.fromEntries(new FormData(form).entries());
+    data.turnstileToken = turnstileToken;
     button.disabled = true;
     button.textContent = 'Enviando...';
     feedback.className = 'lead-feedback';
@@ -193,6 +218,10 @@ header.nav-scrolled{background:rgba(7,9,14,.96);box-shadow:0 10px 35px rgba(0,0,
       feedback.className = 'lead-feedback error';
       feedback.textContent = error.message || 'Falha de conexão. Tente novamente em instantes.';
     } finally {
+      turnstileToken = '';
+      if (window.turnstile && turnstileWidgetId !== null) {
+        window.turnstile.reset(turnstileWidgetId);
+      }
       button.disabled = false;
       button.textContent = 'Solicitar orçamento →';
     }

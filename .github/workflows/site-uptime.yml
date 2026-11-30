@@ -1,0 +1,34 @@
+name: Monitorar disponibilidade do site
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-uptime-monitor
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Verificar site e API
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verificar site público
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --location --output /tmp/site-response.txt --write-out '%{http_code}' --max-time 25 --retry 2 --retry-delay 5 https://alexsandroweb.vercel.app/)"
+          echo "Site HTTP: $status"
+          test "$status" -ge 200 && test "$status" -lt 400
+          grep -qi '<html' /tmp/site-response.txt
+
+      - name: Verificar Cloudflare Worker
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --location --output /tmp/worker-response.txt --write-out '%{http_code}' --max-time 25 --retry 2 --retry-delay 5 https://alexsandrolima-api.alexsandrolima255300.workers.dev/)"
+          echo "Worker HTTP: $status"
+          test "$status" -ge 200 && test "$status" -lt 400

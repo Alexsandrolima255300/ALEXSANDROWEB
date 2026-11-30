@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Verificar site e API
+    name: Verificar site, API e CORS
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -26,9 +26,25 @@ jobs:
           test "$status" -ge 200 && test "$status" -lt 400
           grep -qi '<html' /tmp/site-response.txt
 
-      - name: Verificar Cloudflare Worker
+      - name: Verificar disponibilidade do Cloudflare Worker
         run: |
           set -euo pipefail
           status="$(curl --silent --show-error --location --output /tmp/worker-response.txt --write-out '%{http_code}' --max-time 25 --retry 2 --retry-delay 5 https://alexsandro-api.alexsandrolima255300.workers.dev/)"
           echo "Worker HTTP: $status"
           test "$status" -ge 200 && test "$status" -lt 400
+
+      - name: Verificar preflight CORS do formulário
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --output /tmp/preflight-body.txt --dump-header /tmp/preflight-headers.txt --write-out '%{http_code}' --max-time 25 \
+            --request OPTIONS \
+            --header 'Origin: https://alexsandroweb.vercel.app' \
+            --header 'Access-Control-Request-Method: POST' \
+            --header 'Access-Control-Request-Headers: content-type' \
+            https://alexsandro-api.alexsandrolima255300.workers.dev/leads)"
+          echo "Preflight HTTP: $status"
+          cat /tmp/preflight-headers.txt
+          test "$status" = "200" || test "$status" = "204"
+          grep -Eiq '^access-control-allow-origin:[[:space:]]*(https://alexsandroweb\.vercel\.app|\*)[[:space:]]*$' /tmp/preflight-headers.txt
+          grep -Eiq '^access-control-allow-methods:.*POST' /tmp/preflight-headers.txt
+          grep -Eiq '^access-control-allow-headers:.*content-type' /tmp/preflight-headers.txt
